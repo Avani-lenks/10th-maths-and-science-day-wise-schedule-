@@ -1,0 +1,123 @@
+import { useState, useMemo } from "react";
+
+/* ─────────────────────────────── HOLIDAYS ────────────────────────────────── */
+const HOLIDAYS = new Set([
+  "2025-04-18","2025-05-01","2025-08-15","2025-10-02",
+  "2025-10-20","2025-10-21","2025-11-05"
+]);
+const HOLIDAY_NAMES = {
+  "2025-04-18":"Good Friday","2025-05-01":"Labour Day",
+  "2025-08-15":"Independence Day","2025-10-02":"Gandhi Jayanti",
+  "2025-10-20":"Diwali","2025-10-21":"Diwali (2nd day)","2025-11-05":"Guru Nanak Jayanti"
+};
+
+/* ────────────────────────────── SUBJECT CONFIG ───────────────────────────── */
+const SC = {
+  Math:     {emoji:"📐",label:"Mathematics",row:"#EFF6FF",badge:"#2563EB",border:"#BFDBFE",txt:"#1D4ED8"},
+  Physics:  {emoji:"⚡",label:"Physics",    row:"#FFFBEB",badge:"#D97706",border:"#FDE68A",txt:"#92400E"},
+  Chemistry:{emoji:"🧪",label:"Chemistry",  row:"#F0FDF4",badge:"#16A34A",border:"#BBF7D0",txt:"#14532D"},
+  Biology:  {emoji:"🌿",label:"Biology",    row:"#FAF5FF",badge:"#7C3AED",border:"#DDD6FE",txt:"#4C1D95"},
+  Revision: {emoji:"🔁",label:"Revision",   row:"#F8FAFC",badge:"#64748B",border:"#CBD5E1",txt:"#334155"},
+  Buffer:   {emoji:"🛡️",label:"Buffer Day", row:"#F1F5F9",badge:"#94A3B8",border:"#E2E8F0",txt:"#475569"},
+  Mock:     {emoji:"📝",label:"Mock Test",  row:"#FFF1F2",badge:"#E11D48",border:"#FECDD3",txt:"#9F1239"},
+  Holiday:  {emoji:"🎉",label:"Holiday",    row:"#FFF7ED",badge:"#EA580C",border:"#FED7AA",txt:"#7C2D12"},
+};
+
+/* ──────────────────────────── CURRICULUM DATA ────────────────────────────── */
+const MATH_S = [
+  {ch:"Real Numbers",          concept:"Fundamental Theorem of Arithmetic – prime factorization; HCF & LCM derivation",                        practice:"NCERT Ex 1.1 – 10 HCF/LCM problems via prime factorization"},
+  {ch:"Real Numbers",          concept:"Proving irrationality of √2, √3, √5 by contradiction method",                                          practice:"NCERT Ex 1.2 – 5 irrationality proofs + 5 decimal expansion MCQs"},
+  {ch:"Real Numbers",          concept:"Terminating vs non-terminating decimals; chapter recap",                                                 practice:"Chapter mini-test: 15 mixed questions (MCQ + short answer)"},
+  {ch:"Polynomials",           concept:"Zeroes of polynomial – graphical meaning; parabola x-intercepts",                                       practice:"NCERT Ex 2.1 – find zeroes from graph; verify geometrically"},
+  {ch:"Polynomials",           concept:"Relationship between zeroes & coefficients; division algorithm for polynomials",                         practice:"NCERT Ex 2.2, 2.3 – form polynomial from zeroes; verify sum/product"},
+  {ch:"Polynomials",           concept:"Chapter revision + mini-test",                                                                          practice:"Chapter test: 10 problems (2-mark & 3-mark mix)"},
+  {ch:"Pair of Linear Eq.",    concept:"Graphical method – consistent/inconsistent/dependent systems; conditions for each",                     practice:"NCERT Ex 3.1 – plot 3 equation pairs; identify nature of solution"},
+  {ch:"Pair of Linear Eq.",    concept:"Substitution method – step-by-step algebraic approach",                                                 practice:"NCERT Ex 3.3 – 8 problems using substitution"},
+  {ch:"Pair of Linear Eq.",    concept:"Elimination method",                                                                                    practice:"NCERT Ex 3.4 – 8 problems using elimination"},
+  {ch:"Pair of Linear Eq.",    concept:"Word problems: age, number, coins, speed, ratio & proportion",                                         practice:"NCERT Ex 3.5, 3.6 – 10 real-life word problems"},
+  {ch:"Pair of Linear Eq.",    concept:"Chapter revision – choosing best method; cross-multiplication intro",                                   practice:"Chapter test: 20-mark paper from past years"},
+  {ch:"Quadratic Equations",   concept:"Standard form ax²+bx+c=0; solving by factorization (splitting middle term)",                           practice:"NCERT Ex 4.2 – 10 equations by factorization"},
+  {ch:"Quadratic Equations",   concept:"Quadratic formula; discriminant D=b²–4ac and nature of roots (D>0, D=0, D<0)",                        practice:"NCERT Ex 4.3 – 10 equations; determine nature from D"},
+  {ch:"Quadratic Equations",   concept:"Real-life situational problems using quadratic equations",                                              practice:"NCERT Ex 4.4 + 5 past paper word problems"},
+  {ch:"Quadratic Equations",   concept:"Chapter revision + chapter test",                                                                      practice:"Chapter test: 20-mark timed paper"},
+  {ch:"Arithmetic Progressions",concept:"AP definition; common difference d; nth term: aₙ = a+(n–1)d derivation",                             practice:"NCERT Ex 5.1, 5.2 – 10 nth term problems"},
+  {ch:"Arithmetic Progressions",concept:"Sum formula: Sₙ = n/2[2a+(n–1)d] – derivation + application",                                       practice:"NCERT Ex 5.3 – 10 sum of AP problems"},
+  {ch:"Arithmetic Progressions",concept:"Real-life AP problems (salary, stacking, savings, distance)",                                         practice:"NCERT Ex 5.4 + 5 exemplar application problems"},
+  {ch:"Arithmetic Progressions",concept:"Chapter revision + chapter test",                                                                     practice:"Chapter test: 15-mark paper"},
+  {ch:"Triangles",             concept:"Similar triangles – AA, SAS, SSS similarity criteria with examples",                                   practice:"NCERT Ex 6.1, 6.2 – identify similarity; write short proofs"},
+  {ch:"Triangles",             concept:"Basic Proportionality Theorem (Thales) – proof + converse",                                            practice:"NCERT Ex 6.2 – 10 BPT application problems"},
+  {ch:"Triangles",             concept:"Areas of similar triangles: ratio of areas = (ratio of sides)²",                                      practice:"NCERT Ex 6.4 – 8 problems"},
+  {ch:"Triangles",             concept:"Pythagoras theorem + converse – proof and problem applications",                                       practice:"NCERT Ex 6.5 – 10 Pythagoras problems"},
+  {ch:"Triangles",             concept:"Chapter revision – all 5 criteria; common exam question patterns",                                     practice:"Chapter test: 25-mark paper (theorems + numericals)"},
+  {ch:"Coordinate Geometry",   concept:"Distance formula derivation; use to detect shape type; collinearity test",                             practice:"NCERT Ex 7.1 – 10 distance problems (shape detection)"},
+  {ch:"Coordinate Geometry",   concept:"Section formula (internal division); midpoint formula",                                                practice:"NCERT Ex 7.2 – 10 section formula problems"},
+  {ch:"Coordinate Geometry",   concept:"Mixed problems + chapter test",                                                                        practice:"Chapter test: 15-mark paper"},
+  {ch:"Circles",               concept:"Tangent to circle – perpendicularity to radius at point of contact (proof)",                          practice:"NCERT Ex 10.1 – 5 proof-based problems"},
+  {ch:"Circles",               concept:"Lengths of tangents from external point are equal – proof + applications",                             practice:"NCERT Ex 10.2 – 10 problems (tangent length, angles)"},
+  {ch:"Circles",               concept:"Chapter revision + chapter test",                                                                      practice:"Chapter test: 15 marks"},
+  {ch:"Areas – Circles",       concept:"Area of sector & segment; central angle limited to 60°/90°/120°",                                     practice:"NCERT Ex 12.1, 12.2 – 8 sector & segment problems"},
+  {ch:"Areas – Circles",       concept:"Combined figure problems (circle + triangle/rectangle/square)",                                        practice:"NCERT Ex 12.3 – 8 combined area problems"},
+  {ch:"Areas – Circles",       concept:"Revision + chapter test",                                                                              practice:"Chapter test: 15 marks"},
+  {ch:"Surface Area & Volume", concept:"SA & Volume: cone, sphere, hemisphere – all formulas recap",                                           practice:"NCERT Ex 13.1 – 10 individual solid problems"},
+  {ch:"Surface Area & Volume", concept:"Surface area of combinations: cylinder+cone, sphere+cylinder, etc.",                                   practice:"NCERT Ex 13.1 (harder) – 8 combination SA problems"},
+  {ch:"Surface Area & Volume", concept:"Volume of combinations + conversion of solids (melting/recasting)",                                    practice:"NCERT Ex 13.2, 13.3 – 8 volume + conversion problems"},
+  {ch:"Surface Area & Volume", concept:"Chapter revision + chapter test",                                                                      practice:"Chapter test: 20-mark paper"},
+  {ch:"Statistics",            concept:"Mean of grouped data: direct method + assumed mean method",                                            practice:"NCERT Ex 14.1 – 3 problems per method"},
+  {ch:"Statistics",            concept:"Step deviation method for mean + Mode of grouped data",                                                practice:"NCERT Ex 14.1, 14.2 – 5 problems each"},
+  {ch:"Statistics",            concept:"Median of grouped data + cumulative frequency curve (ogive)",                                          practice:"NCERT Ex 14.3, 14.4 – 5 problems + draw ogive"},
+  {ch:"Statistics",            concept:"Chapter revision + chapter test",                                                                      practice:"Chapter test: 15-mark paper"},
+  {ch:"Probability",           concept:"Classical probability – P(E)=n(E)/n(S); complementary, impossible & certain events",                  practice:"NCERT Ex 15.1 – 10 problems (cards, dice, balls, coins)"},
+  {ch:"Probability",           concept:"Advanced probability problems + full chapter revision",                                                 practice:"Chapter test + 2 past year probability questions"},
+  {ch:"📊 Algebra Revision",   concept:"Polynomials, Linear Eq., Quadratic, AP – key formulas one-page summary",                              practice:"30 MCQs + 5 LA questions from past papers (Algebra units)"},
+  {ch:"📐 Geometry Revision",  concept:"Triangles, Circles, Coordinate Geometry – all theorems + formula sheet",                              practice:"25 mixed problems including 2 proof questions"},
+  {ch:"📏 Mensuration Revision",concept:"Areas (circles), SA & Volumes – all formulas one-shot revision",                                     practice:"20 mixed numericals + 2 past paper mensuration questions"},
+  {ch:"📈 Stats & Prob. Rev.", concept:"All 3 measures of central tendency + probability – formula summary",                                   practice:"Full chapter mock: 20 marks"},
+  {ch:"📝 Math Mock Test 1",   concept:"Full syllabus mock: 80 marks, 3 hours – simulate board exam conditions",                              practice:"Attempt under strict conditions; analyse errors; list weak areas"},
+  {ch:"📝 Math Mock Test 2",   concept:"Second full mock + targeted weak-area revision",                                                       practice:"Identify top 3 weak chapters → revise → attempt 1 past paper"},
+];
+
+const PHYSICS_S = [
+  {ch:"Light – Reflection",    concept:"Laws of reflection; spherical mirrors: pole, focus, C, R; concave vs convex types",                   practice:"Draw all 6 ray diagrams for concave mirror; label key points"},
+  {ch:"Light – Reflection",    concept:"Image formation: concave mirror – all 6 object positions with full image characteristics",            practice:"Complete image-formation table; 3 labelled ray diagrams"},
+  {ch:"Light – Reflection",    concept:"Image formation: convex mirror; uses of mirrors (torch, headlights, rear-view)",                      practice:"2 convex mirror ray diagrams; 5 MCQs on mirror applications"},
+  {ch:"Light – Reflection",    concept:"Mirror formula 1/v+1/u=1/f; magnification m=–v/u; New Cartesian sign convention",                    practice:"10 mirror formula numericals (find v, u, f, m)"},
+  {ch:"Light – Reflection",    concept:"Chapter revision: sign convention traps; comparison concave vs convex",                               practice:"Chapter mini-test: 15 marks (mirrors only)"},
+  {ch:"Light – Refraction",    concept:"Laws of refraction; Snell's law n₁sinθ₁=n₂sinθ₂; refractive index n=c/v",                          practice:"5 Snell's law numericals + 5 refractive index calculations"},
+  {ch:"Light – Refraction",    concept:"Refraction through glass slab (lateral shift); apparent depth formula",                               practice:"5 glass slab problems; draw refraction diagrams with normals"},
+  {ch:"Light – Refraction",    concept:"Lenses: convex & concave; image formation for all object positions (convex lens)",                   practice:"Complete image-formation table for convex lens; 3 ray diagrams"},
+  {ch:"Light – Refraction",    concept:"Lens formula 1/v–1/u=1/f; magnification m=v/u; Power P=1/f(D); combined lenses",                   practice:"10 lens numericals + 5 combined lens power problems"},
+  {ch:"Light – Refraction",    concept:"Full Light chapter revision + chapter test",                                                          practice:"Chapter test: 25 marks – mirrors, lenses, numericals, uses"},
+  {ch:"Human Eye",             concept:"Eye structure: cornea, iris, pupil, lens, retina; power of accommodation; near/far point",           practice:"Label eye diagram; 5 short-answer questions; NCERT Q1–4"},
+  {ch:"Human Eye",             concept:"Defects: myopia (concave), hypermetropia (convex), presbyopia – causes & ray diagram correction",   practice:"Ray diagrams for all 3 defects before + after correction; 8 Q"},
+  {ch:"Human Eye",             concept:"Dispersion through glass prism; visible spectrum (VIBGYOR); recombination; rainbow",                 practice:"Prism diagram; spectrum order; 5 questions"},
+  {ch:"Human Eye",             concept:"Tyndall effect; blue sky; red sunset; atmospheric refraction; chapter test",                         practice:"Chapter test: 15 marks (full human eye chapter)"},
+  {ch:"Electricity",           concept:"Electric charge; current I=Q/t; potential difference V=W/Q; SI units; ammeter/voltmeter",            practice:"10 definition MCQs; 5 basic calculation problems; NCERT Q1–3"},
+  {ch:"Electricity",           concept:"Ohm's Law V=IR; resistance; V-I graphs for ohmic vs non-ohmic conductors",                          practice:"10 Ohm's law numericals; draw & interpret V-I graphs"},
+  {ch:"Electricity",           concept:"Resistance factors (l, A, ρ, T); resistivity values; alloys vs pure metals",                        practice:"8 resistivity comparison & calculation problems"},
+  {ch:"Electricity",           concept:"Series combination: Rₛ=R₁+R₂+…; same current; voltage divides proportionally",                    practice:"8 series circuit numericals with circuit diagrams"},
+  {ch:"Electricity",           concept:"Parallel combination: 1/Rₚ=1/R₁+1/R₂; same voltage; current divides",                             practice:"8 parallel circuit numericals + 3 mixed series-parallel"},
+  {ch:"Electricity",           concept:"Joule's Law H=I²Rt; power P=VI=I²R=V²/R; energy in kWh; electricity bill calc.",                  practice:"10 power/energy numericals; electricity bill calculation"},
+  {ch:"Electricity",           concept:"Domestic wiring: live/neutral/earth; fuse; MCB; earthing – safety reasons",                         practice:"Chapter test: 25 marks (full electricity chapter)"},
+  {ch:"Magnetic Effects",      concept:"Magnetic field lines – properties; field due to straight current-carrying conductor; right-hand rule",practice:"Draw field diagrams; right-hand thumb rule direction problems"},
+  {ch:"Magnetic Effects",      concept:"Field due to circular coil & solenoid; electromagnet; factors affecting strength",                   practice:"Draw solenoid field; 5 problems; label electromagnet diagram"},
+  {ch:"Magnetic Effects",      concept:"Force on current in B-field; F=BIL; Fleming's Left-Hand Rule; electric motor principle & diagram",  practice:"8 force-direction problems; label & explain DC motor"},
+  {ch:"Magnetic Effects",      concept:"Electromagnetic induction; Faraday's law; Fleming's Right-Hand Rule; AC & DC generator",           practice:"8 questions; draw AC generator; AC vs DC comparison table"},
+  {ch:"Magnetic Effects",      concept:"Chapter revision + chapter test",                                                                    practice:"Chapter test: 20 marks (full magnetic effects)"},
+  {ch:"🔁 Physics Rev. – Light",concept:"Mirror & lens formulas; all ray diagram rules; power of lens; uses summary",                       practice:"20 mixed numericals + 5 diagram-based past paper questions"},
+  {ch:"🔁 Physics Rev. – Elec.", concept:"Ohm's law; series/parallel circuits; Joule's law; magnetic rules; induction recap",              practice:"20 mixed problems + 5 past paper questions"},
+  {ch:"📝 Physics Mock Test",  concept:"Complete Physics mock: 25 marks, 45 min timed simulation",                                          practice:"Attempt full paper under exam conditions; analyse all errors"},
+];
+
+const CHEMISTRY_S = [
+  {ch:"Chemical Reactions",    concept:"Signs of chemical change; writing skeleton equations; balancing (law of conservation)",               practice:"NCERT Ex 1.1 – balance 10 equations; identify reactants/products"},
+  {ch:"Chemical Reactions",    concept:"Types: combination, decomposition (thermal/electrolytic/photolytic), displacement",                  practice:"NCERT Ex 1.2 – write & classify 10 reactions with observations"},
+  {ch:"Chemical Reactions",    concept:"Double displacement, precipitation, neutralisation reactions + observations",                        practice:"NCERT Ex 1.3 – 8 reaction-type identification problems"},
+  {ch:"Chemical Reactions",    concept:"Oxidation, reduction, redox; identify OA & RA; corrosion; rancidity prevention",                    practice:"Identify OA/RA in 10 reactions; 5 past paper questions on corrosion"},
+  {ch:"Chemical Reactions",    concept:"Chapter revision + chapter test",                                                                    practice:"Chapter test: 20 marks – equations, types, OA/RA identification"},
+  {ch:"Acids, Bases & Salts",  concept:"Properties of acids; reactions with metals, metal oxides, metal carbonates + observations",         practice:"NCERT Ex 2.1 – 10 reaction equations with observations"},
+  {ch:"Acids, Bases & Salts",  concept:"Indicators (litmus, phenolphthalein); pH scale 0–14; strong vs weak acids/bases",                  practice:"10 pH MCQs; 5 indicator colour change questions"},
+  {ch:"Acids, Bases & Salts",  concept:"Dilution safety (acid into water); H⁺/OH⁻ concept; acid/base with water",                         practice:"10 concept questions; 5 dilution problems"},
+  {ch:"Acids, Bases & Salts",  concept:"Salts – neutralisation; pH of salts; families of salts: NaCl, Na₂SO₄, Na₂CO₃",                   practice:"NCERT Ex 2.3 – 8 salt preparation, pH & family problems"},
+  {ch:"Acids, Bases & Salts",  concept:"Key chemicals: NaOH, washing soda, baking soda, bleaching powder, Plaster of Paris – uses",       practice:"Short answer + MCQ practice on all 5 important chemicals"},
+  {ch:"Acids, Bases & Salts",  concept:"Chapter revision + chapter test",                                                                   practice:"Chapter test: 25 marks – reactions, pH, salts, chemicals"},
+  {ch:"Metals & Non-Metals",   concept:"Physical properties: lustre, hardness, ductility, malleability, conductivity, mp/bp comparison",   practice:"Comparison 
